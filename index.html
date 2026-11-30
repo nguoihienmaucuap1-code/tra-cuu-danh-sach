@@ -2,40 +2,198 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TRA CỨU HỌC SINH</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRA CỨU HỌC SINH</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+* {
+    box-sizing: border-box;
+}
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: Arial, sans-serif;
-            background: #f5f6fa;
-        }
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f1f4f9;
+    color: #263445;
+}
 
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-        }
-    </style>
+.container {
+    max-width: 600px;
+    margin: 45px auto;
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+}
+
+h2 {
+    text-align: center;
+    color: #185abc;
+    margin-top: 0;
+}
+
+p {
+    text-align: center;
+    color: #666;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    font-size: 17px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #185abc;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #12468e;
+}
+
+#ketqua {
+    margin-top: 22px;
+}
+
+.item {
+    padding: 13px;
+    border-bottom: 1px solid #eee;
+    line-height: 1.5;
+}
+
+.item b {
+    color: #185abc;
+}
+
+.error {
+    color: #d93025;
+    text-align: center;
+    padding: 15px;
+}
+
+</style>
 </head>
 
 <body>
 
-    <iframe
-        src="https://script.google.com/macros/s/AKfycbw2yFOoiEs41wjy1RYD-uJf7x1_pbO5i92GfBLTPdJ__cU__gWWNU5TeQu46C55CHmGjA/exec"
-        allow="clipboard-read; clipboard-write">
-    </iframe>
+<div class="container">
+
+    <h2>TRA CỨU HỌC SINH</h2>
+    <p>Vui lòng nhập số thứ tự để tra cứu thông tin</p>
+
+    <input
+        type="number"
+        id="stt"
+        placeholder="Hãy nhập số thứ tự vào đây"
+        onkeydown="if(event.key==='Enter') timKiem()"
+    >
+
+    <button onclick="timKiem()" id="btn">
+        TRA CỨU
+    </button>
+
+    <div id="ketqua"></div>
+
+</div>
+
+<script>
+
+const API_URL = "https://script.google.com/macros/s/AKfycbw2yFOoiEs41wjy1RYD-uJf7x1_pbO5i92GfBLTPdJ__cU__gWWNU5TeQu46C55CHmGjA/exec";
+
+function timKiem() {
+
+    const stt = document.getElementById("stt").value.trim();
+    const ketqua = document.getElementById("ketqua");
+    const btn = document.getElementById("btn");
+
+    if (!stt) {
+        ketqua.innerHTML =
+            '<div class="error">Vui lòng nhập số thứ tự!</div>';
+        return;
+    }
+
+    ketqua.innerHTML = '<p>Đang tìm kiếm...</p>';
+    btn.disabled = true;
+    btn.innerText = "ĐANG TRA CỨU...";
+
+    const callbackName =
+        "traCuu_" + Date.now() + "_" +
+        Math.floor(Math.random() * 100000);
+
+    const script = document.createElement("script");
+
+    const timeout = setTimeout(() => {
+        ketqua.innerHTML =
+            '<div class="error">Không thể kết nối. Vui lòng thử lại!</div>';
+        donDep();
+    }, 15000);
+
+    function donDep() {
+        clearTimeout(timeout);
+        btn.disabled = false;
+        btn.innerText = "TRA CỨU";
+        delete window[callbackName];
+        if (script.parentNode) {
+            script.parentNode.removeChild(script);
+        }
+    }
+
+    window[callbackName] = function(data) {
+
+        if (data.error) {
+            ketqua.innerHTML =
+                '<div class="error">' + escapeHTML(data.error) + '</div>';
+        } else {
+            ketqua.innerHTML = `
+                <div class="item"><b>Số thứ tự:</b> ${escapeHTML(data.stt)}</div>
+                <div class="item"><b>Họ và tên:</b> ${escapeHTML(data.hoten)}</div>
+                <div class="item"><b>Lớp:</b> ${escapeHTML(data.lop)}</div>
+                <div class="item"><b>Trường:</b> ${escapeHTML(data.truong)}</div>
+            `;
+        }
+
+        donDep();
+    };
+
+    script.onerror = function() {
+        ketqua.innerHTML =
+            '<div class="error">Lỗi kết nối đến máy chủ!</div>';
+        donDep();
+    };
+
+    script.src = API_URL +
+        "?callback=" + callbackName +
+        "&stt=" + encodeURIComponent(stt);
+
+    document.body.appendChild(script);
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(c) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c];
+    });
+}
+
+</script>
 
 </body>
 </html>
