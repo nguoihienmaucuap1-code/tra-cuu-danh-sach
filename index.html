@@ -7,9 +7,7 @@
 <title>TRA CỨU HỌC SINH</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -25,19 +23,11 @@ body {
     background: white;
     padding: 30px;
     border-radius: 14px;
-    box-shadow: 0 4px 18px rgba(0,0,0,0.08);
+    box-shadow: 0 4px 18px rgba(0,0,0,.08);
 }
 
-h2 {
-    text-align: center;
-    color: #185abc;
-    margin-top: 0;
-}
-
-p {
-    text-align: center;
-    color: #666;
-}
+h2 { text-align: center; color: #185abc; }
+p { text-align: center; color: #666; }
 
 input {
     width: 100%;
@@ -60,102 +50,72 @@ button {
     cursor: pointer;
 }
 
-button:hover {
-    background: #12468e;
-}
-
-#ketqua {
-    margin-top: 22px;
-}
-
 .item {
     padding: 13px;
     border-bottom: 1px solid #eee;
-    line-height: 1.5;
 }
 
-.item b {
-    color: #185abc;
-}
+.item b { color: #185abc; }
 
-.error {
-    color: #d93025;
-    text-align: center;
-    padding: 15px;
-}
-
+.error { color: #d93025; text-align: center; }
 </style>
 </head>
 
 <body>
-
 <div class="container">
-
     <h2>TRA CỨU HỌC SINH</h2>
     <p>Vui lòng nhập số thứ tự để tra cứu thông tin</p>
 
-    <input
-        type="number"
-        id="stt"
+    <input type="number" id="stt"
         placeholder="Hãy nhập số thứ tự vào đây"
-        onkeydown="if(event.key==='Enter') timKiem()"
-    >
+        onkeydown="if(event.key==='Enter') timKiem()">
 
-    <button onclick="timKiem()" id="btn">
-        TRA CỨU
-    </button>
-
+    <button onclick="timKiem()" id="btn">TRA CỨU</button>
     <div id="ketqua"></div>
-
 </div>
 
 <script>
+const API_URL = "https://script.google.com/macros/s/AKfycbw2yFOoiEs41wjy1RYD-uJf7x1_pbO5i92GfBLTPdJ__cU__gWWNU5TeQu46C55CHmGjA/exec";
 
-const API_URL = "https://script.google.com/macros/s/AKfycbzL7ByCjuM4_1hSHnmcfdzvbZe-_MyZ6a-_Eti8Ex5yNuWF2dQ-jh63DFVU20n5nujjnA/exec";
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;",
+        '"':"&quot;", "'":"&#39;"
+    }[c]));
+}
 
 function timKiem() {
-
     const stt = document.getElementById("stt").value.trim();
     const ketqua = document.getElementById("ketqua");
     const btn = document.getElementById("btn");
 
     if (!stt) {
-        ketqua.innerHTML =
-            '<div class="error">Vui lòng nhập số thứ tự!</div>';
+        ketqua.innerHTML = '<p class="error">Vui lòng nhập số thứ tự!</p>';
         return;
     }
 
-    ketqua.innerHTML = '<p>Đang tìm kiếm...</p>';
+    ketqua.innerHTML = "<p>Đang tìm kiếm...</p>";
     btn.disabled = true;
-    btn.innerText = "ĐANG TRA CỨU...";
 
-    const callbackName =
-        "traCuu_" + Date.now() + "_" +
-        Math.floor(Math.random() * 100000);
+    const callback = "traCuu_" + Date.now();
 
     const script = document.createElement("script");
-
-    const timeout = setTimeout(() => {
-        ketqua.innerHTML =
-            '<div class="error">Không thể kết nối. Vui lòng thử lại!</div>';
-        donDep();
+    let timeout = setTimeout(() => {
+        ketqua.innerHTML = '<p class="error">Không thể kết nối máy chủ!</p>';
+        cleanup();
     }, 15000);
 
-    function donDep() {
+    function cleanup() {
         clearTimeout(timeout);
         btn.disabled = false;
         btn.innerText = "TRA CỨU";
-        delete window[callbackName];
-        if (script.parentNode) {
-            script.parentNode.removeChild(script);
-        }
+        delete window[callback];
+        script.remove();
     }
 
-    window[callbackName] = function(data) {
-
+    window[callback] = function(data) {
         if (data.error) {
-            ketqua.innerHTML =
-                '<div class="error">' + escapeHTML(data.error) + '</div>';
+            ketqua.innerHTML = '<p class="error">' + escapeHTML(data.error) + '</p>';
         } else {
             ketqua.innerHTML = `
                 <div class="item"><b>Số thứ tự:</b> ${escapeHTML(data.stt)}</div>
@@ -164,36 +124,19 @@ function timKiem() {
                 <div class="item"><b>Trường:</b> ${escapeHTML(data.truong)}</div>
             `;
         }
-
-        donDep();
+        cleanup();
     };
 
     script.onerror = function() {
-        ketqua.innerHTML =
-            '<div class="error">Lỗi kết nối đến máy chủ!</div>';
-        donDep();
+        ketqua.innerHTML = '<p class="error">Lỗi kết nối đến máy chủ!</p>';
+        cleanup();
     };
 
-    script.src = API_URL +
-        "?callback=" + callbackName +
+    script.src = API_URL + "?callback=" + callback +
         "&stt=" + encodeURIComponent(stt);
 
     document.body.appendChild(script);
 }
-
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, function(c) {
-        return {
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        }[c];
-    });
-}
-
 </script>
-
 </body>
 </html>
